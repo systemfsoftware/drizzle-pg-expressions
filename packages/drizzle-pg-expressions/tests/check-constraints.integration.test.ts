@@ -8,8 +8,8 @@ import {
   PgExpressionError,
 } from '@systemfsoftware/drizzle-pg-expressions'
 import { Gherkin, Given, it, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
-import { and, eq, gte, isNotNull, isNull, lte, or } from 'drizzle-orm'
-import { bytea, check, pgTable, text } from 'drizzle-orm/pg-core'
+import { and, eq, gte, isNotNull, isNull, lte, not, or } from 'drizzle-orm'
+import { boolean, bytea, check, pgTable, text } from 'drizzle-orm/pg-core'
 import { Effect } from 'effect'
 import { migratedDatabase, outcomeOf } from './__fixtures__/pglite.fixture.js'
 
@@ -29,6 +29,9 @@ const sign = pgTable(
     previous: text('previous'),
     current: text('current'),
     mirror: text('mirror'),
+    flag: boolean('flag'),
+    other: boolean('other'),
+    inverse: boolean('inverse'),
   },
   (t) => [
     check('id_is_ulid', matchesRegex(t.id, /^[0-9A-HJKMNP-TV-Z]{26}$/)),
@@ -38,6 +41,8 @@ const sign = pgTable(
     check('account_iff_signed_in', iff(eq(t.outcome, 'signed_in'), isNotNull(t.account))),
     check('current_changed', isDistinctFrom(t.previous, t.current)),
     check('mirror_matches', isNotDistinctFrom(t.mirror, t.current)),
+    check('negation_differs', isDistinctFrom(not(t.flag), t.other)),
+    check('inverse_matches', isNotDistinctFrom(t.inverse, not(t.flag))),
   ],
 )
 
@@ -53,6 +58,9 @@ const valid: SignRow = {
   previous: null,
   current: 'v2',
   mirror: 'v2',
+  flag: null,
+  other: true,
+  inverse: null,
 }
 
 const outcomes = (rows: Record<string, Partial<SignRow>>) =>
@@ -159,6 +167,27 @@ Feature('CHECK constraints built from the expression builders hold in Postgres',
             bothNull: 'current_changed',
             mirrorDiffers: 'mirror_matches',
             mirrorNullOnly: 'mirror_matches',
+          })
+        ),
+      ),
+    )
+
+    scenario(
+      'A negated predicate on either side of IS DISTINCT FROM keeps its own scope',
+      insertingRows({
+        nullNegationAgainstTrue: {},
+        falseNegationAgainstFalse: { flag: true, other: false, inverse: false },
+        trueNegationAgainstFalse: { flag: false, other: false, inverse: true },
+        inverseNotNegation: { flag: true, other: true, inverse: true },
+        inverseSetWhileNegationNull: { inverse: false },
+      }).pipe(
+        Then('the negation is compared as a whole, so a null flag negates to null')((scope, expect) =>
+          expect(scope.seen).toEqual({
+            nullNegationAgainstTrue: 'accepted',
+            falseNegationAgainstFalse: 'negation_differs',
+            trueNegationAgainstFalse: 'accepted',
+            inverseNotNegation: 'inverse_matches',
+            inverseSetWhileNegationNull: 'inverse_matches',
           })
         ),
       ),

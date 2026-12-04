@@ -40,7 +40,7 @@ export function matchesRegex(expr: TextOperand, pattern: RegExp): SQL<boolean> {
     )
   }
   const operator = pattern.ignoreCase ? sql.raw('~*') : sql.raw('~')
-  return sql<boolean>`(${expr} ${operator} ${pattern.source})`
+  return sql<boolean>`((${expr}) ${operator} ${pattern.source})`
 }
 
 export function charLength(expr: TextOperand): SQL<number> {
@@ -58,11 +58,11 @@ export function iff<L, R>(left: BooleanOperand<L>, right: BooleanOperand<R>): SQ
 export function isDistinctFrom<T extends Column>(left: T, right: ColumnOperand<T>): SQL<boolean>
 export function isDistinctFrom<L, R>(left: BooleanOperand<L>, right: BooleanOperand<R>): SQL<boolean>
 export function isDistinctFrom(left: Column | SQL, right: unknown): SQL<boolean> {
-  return sql<boolean>`(${left} is distinct from ${bindIfParam(right, left)})`
+  return sql<boolean>`((${left}) is distinct from (${bindIfParam(right, left)}))`
 }
 
 export function isNotDistinctFrom<T extends Column>(left: T, right: ColumnOperand<T>): SQL<boolean>
 export function isNotDistinctFrom<L, R>(left: BooleanOperand<L>, right: BooleanOperand<R>): SQL<boolean>
 export function isNotDistinctFrom(left: Column | SQL, right: unknown): SQL<boolean> {
-  return sql<boolean>`(${left} is not distinct from ${bindIfParam(right, left)})`
+  return sql<boolean>`((${left}) is not distinct from (${bindIfParam(right, left)}))`
 }
