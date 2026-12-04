@@ -7,10 +7,10 @@
   "packageManager": "pnpm@12.9.0",
   "scripts": {
     "prepare": "effect-tsgo patch --oxlint --no-typescript",
-    "build": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run build",
-    "typecheck": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run typecheck",
-    "lint": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run lint",
-    "test": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run test",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm -r run test",
     "format": "dprint fmt",
     "format:check": "dprint check"
   },
