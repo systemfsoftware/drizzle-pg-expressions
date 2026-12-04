@@ -1,0 +1,118 @@
+name: CI
+
+# One full gate per tree. A pull request runs it on its head; a Mergify queue draft runs it on the merged tree and is
+# the binding result, because the ruleset's required check is injected on the queue branch. A long-lived branch that
+# is not a pull request runs nothing, and a push to main runs it once for the commit that landed. Commit linting of
+# the squashed message lives in `squash-message.yml`, so a title or body edit never re-runs this gate.
+# A newer push to a pull request cancels its older run; main and Mergify queue drafts never cancel.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  CI: "true"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') }}
+
+jobs:
+  static-checks:
+    name: static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - id: pnpm-store
+        uses: ./.github/actions/pnpm-store
+      - run: pnpm install --frozen-lockfile
+      # Only this job, and only on a push to main, writes the pnpm store; every other run restores it read-only.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pnpm-store.outputs.hit != 'true'
+        uses: ./.github/actions/pnpm-store
+        with:
+          mode: save
+          key: ${{ steps.pnpm-store.outputs.key }}
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # attw and publint guard the built dual-format output, so the build precedes them.
+      - run: pnpm build
+      - run: pnpm --filter @systemfsoftware/drizzle-pg-expressions exec attw --pack .
+      - run: pnpm --filter @systemfsoftware/drizzle-pg-expressions exec publint
+
+  changeset:
+    name: change intent
+    if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+    uses: systemfsoftware/pnpm-release-management/.github/workflows/changeset-check.yml@1e897828d917341fb7dd444c7bbd6cfa0998caa9
+    permissions:
+      contents: read
+      pull-requests: read
+
+  test:
+    name: test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: ./.github/actions/pnpm-store
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  # The one check the ruleset requires and the Mergify queue gates on; the name matches the shared CI of the other
+  # systemfsoftware repositories. List every other job in `needs`: a job left out is not gated. The job always runs,
+  # and any dependency that did not conclude `success` — skipped, cancelled or failed — fails it, so a run that did
+  # not execute the gate can never stand in for one that passed.
+  check:
+    name: checks / check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [static-checks, changeset, test]
+    if: ${{ always() }}
+    steps:
+      - name: Require every job to succeed
+        env:
+          STATIC_CHECKS: ${{ needs.static-checks.result }}
+          TEST: ${{ needs.test.result }}
+          CHANGESET: ${{ needs.changeset.result }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          status=0
+          for pair in "static-checks:$STATIC_CHECKS" "test:$TEST"; do
+            case "$pair" in
+              *:success) ;;
+              *) echo "A required job finished as: $pair"; status=1 ;;
+            esac
+          done
+          if [ "$CHANGESET" != success ]; then
+            if [ "$CHANGESET" = skipped ] && { [ "$EVENT" != pull_request ] || [ "$HEAD_REF" = changeset-release/main ]; }; then
+              :
+            else
+              echo "A required job finished as: changeset:$CHANGESET"
+              status=1
+            fi
+          fi
+          exit "$status"
