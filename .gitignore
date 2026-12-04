@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.tmp/
+*.tsbuildinfo
+.DS_Store
+.direnv/
+/result
+/result-*
