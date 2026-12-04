@@ -1,0 +1,27 @@
+{
+  "name": "drizzle-pg-expressions",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed Postgres expression builders for Drizzle: regex match, character and byte length, boolean equivalence and IS DISTINCT FROM, for CHECK constraints and queries without SQL strings.",
+  "type": "module",
+  "packageManager": "pnpm@12.9.0",
+  "scripts": {
+    "prepare": "effect-tsgo patch --oxlint --no-typescript",
+    "build": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run build",
+    "typecheck": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run typecheck",
+    "lint": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run lint",
+    "test": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run test",
+    "format": "dprint fmt",
+    "format:check": "dprint check"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/types": "^21.2.3",
+    "@effect/tsgo": "^0.74.1",
+    "@systemfsoftware/oxlint-plugin-test-discipline": "9.0.3",
+    "dprint": "^0.65.0",
+    "oxlint": "~1.95.0",
+    "oxlint-tsgolint": "7.0.2009"
+  }
+}
