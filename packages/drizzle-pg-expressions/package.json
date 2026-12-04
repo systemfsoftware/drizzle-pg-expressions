@@ -1,0 +1,75 @@
+{
+  "name": "@systemfsoftware/drizzle-pg-expressions",
+  "version": "0.0.0",
+  "description": "Typed Postgres expression builders for Drizzle: regex match, character and byte length, boolean equivalence and IS DISTINCT FROM, for CHECK constraints and queries without SQL strings.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/systemfsoftware/drizzle-pg-expressions.git",
+    "directory": "packages/drizzle-pg-expressions"
+  },
+  "bugs": {
+    "url": "https://github.com/systemfsoftware/drizzle-pg-expressions/issues"
+  },
+  "homepage": "https://github.com/systemfsoftware/drizzle-pg-expressions/tree/main/packages/drizzle-pg-expressions#readme",
+  "keywords": [
+    "drizzle",
+    "drizzle-orm",
+    "postgres",
+    "postgresql",
+    "check-constraint",
+    "regex",
+    "is-distinct-from"
+  ],
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; effect-tsgo oxlint . --type-aware --format=${f:-default}",
+    "pretest": "pnpm run build",
+    "test": "vitest run",
+    "prepare": "pnpm run build",
+    "prepublishOnly": "pnpm run build"
+  },
+  "peerDependencies": {
+    "drizzle-orm": ">=1.0.0-rc.6"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@electric-sql/pglite": "^0.6.1",
+    "@systemfsoftware/effect-gherkin-spec": "^8.3.2",
+    "@systemfsoftware/vitest": "^4.1.3",
+    "@types/node": "^26",
+    "drizzle-kit": "1.0.0-rc.6",
+    "drizzle-orm": "1.0.0-rc.6",
+    "effect": "^4.1.7",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.7",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
