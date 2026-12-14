@@ -48,7 +48,7 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - name: dprint from the locked flake
         run: |
-          dprint_bin="$(nix --accept-flake-config build .#dprint --no-link --print-out-paths)/bin"
+          dprint_bin="$(nix --accept-flake-config build --option sandbox false .#dprint --no-link --print-out-paths)/bin"
           echo "$dprint_bin" >> "$GITHUB_PATH"
           "$dprint_bin/dprint" --version
       - run: pnpm format:check
