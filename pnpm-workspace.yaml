@@ -1,7 +1,5 @@
 allowBuilds:
   esbuild: false
-  # dprint's postinstall fetches its platform binary; KD4 runs dprint as a devDependency.
-  dprint: true
 minimumReleaseAgeExclude:
   - "@systemfsoftware/oxlint-config-cell-architecture@6.0.4"
   - "@systemfsoftware/oxlint-config-dmmf@5.0.1"

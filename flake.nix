@@ -7,16 +7,18 @@
   };
 
   inputs = {
-    core.url = "github:systemfsoftware/systemfsoftware/15b4d2ab1e2af0a154fad2b9af7bd1f6449b3606";
+    core.url = "github:systemfsoftware/systemfsoftware/28c192fc592cf72cc9d4297fcd5e6540a50d52f9";
     nixpkgs.follows = "core/nixpkgs";
     pnpm-release-management.url = "github:systemfsoftware/pnpm-release-management/3da32f4fa6f01af0a9a0cdab5cc8eb5d134b2de3";
   };
 
-  outputs = { self, nixpkgs, pnpm-release-management, ... }:
+  outputs = { self, core, nixpkgs, pnpm-release-management, ... }:
     let
       lib = nixpkgs.lib;
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forEachSystem = fn: lib.genAttrs systems (system: fn nixpkgs.legacyPackages.${system});
+
+      dprintOf = pkgs: core.lib.mkDprint { inherit pkgs; config = ./dprint.json; };
 
       workspaceOf = pkgs:
         pnpm-release-management.lib.mkPnpmWorkspacePackages {
@@ -27,7 +29,10 @@
         };
     in
     {
-      packages = forEachSystem workspaceOf;
+      packages = forEachSystem (pkgs: workspaceOf pkgs // {
+        dprint = dprintOf pkgs;
+        default = dprintOf pkgs;
+      });
 
       checks = forEachSystem (pkgs: {
         consumer-store = pnpm-release-management.lib.mkPnpmConsumerStore {
@@ -41,6 +46,7 @@
       devShells = forEachSystem (pkgs: {
         default = pkgs.mkShell {
           packages = [
+            dprintOf pkgs
             pkgs.nodejs_26
             pkgs.pnpm_12
           ];
