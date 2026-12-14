@@ -47,11 +47,15 @@ jobs:
           key: ${{ steps.pnpm-store.outputs.key }}
       - uses: cachix/install-nix-action@v31
       - name: dprint from the locked flake
+        env:
+          SANDBOX_DELEGATED: "1"
         run: |
           dprint_bin="$(nix --accept-flake-config build --option sandbox false .#dprint --no-link --print-out-paths)/bin"
           echo "$dprint_bin" >> "$GITHUB_PATH"
           "$dprint_bin/dprint" --version
       - run: pnpm format:check
+        env:
+          SANDBOX_DELEGATED: "1"
       - run: pnpm lint
       - run: pnpm typecheck
       # attw and publint guard the built dual-format output, so the build precedes them.
