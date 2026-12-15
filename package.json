@@ -7,10 +7,10 @@
   "packageManager": "pnpm@12.9.0",
   "scripts": {
     "prepare": "effect-tsgo patch --oxlint --no-typescript",
-    "build": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run build",
-    "typecheck": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run typecheck",
-    "lint": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run lint",
-    "test": "pnpm --filter @systemfsoftware/drizzle-pg-expressions run test",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm -r run test",
     "format": "dprint fmt",
     "format:check": "dprint check"
   },
@@ -19,6 +19,7 @@
     "@commitlint/config-conventional": "^21.2.4",
     "@commitlint/types": "^21.2.3",
     "@effect/tsgo": "^0.74.1",
+    "@systemfsoftware/oxlint-config-recommended": "^8.0.3",
     "@systemfsoftware/oxlint-plugin-test-discipline": "9.0.3",
     "dprint": "^0.66.1",
     "oxlint": "~1.96.0",
