@@ -26,7 +26,7 @@ concurrency:
 jobs:
   static-checks:
     name: static checks
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, systemfsoftware-runner, small]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +45,17 @@ jobs:
         with:
           mode: save
           key: ${{ steps.pnpm-store.outputs.key }}
+      - uses: cachix/install-nix-action@v31
+      - name: dprint from the locked flake
+        env:
+          SANDBOX_DELEGATED: "1"
+        run: |
+          dprint_bin="$(nix --accept-flake-config build --option sandbox false .#dprint --no-link --print-out-paths)/bin"
+          echo "$dprint_bin" >> "$GITHUB_PATH"
+          "$dprint_bin/dprint" --version
       - run: pnpm format:check
+        env:
+          SANDBOX_DELEGATED: "1"
       - run: pnpm lint
       - run: pnpm typecheck
       # attw and publint guard the built dual-format output, so the build precedes them.
